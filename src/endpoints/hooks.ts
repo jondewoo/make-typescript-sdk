@@ -136,6 +136,83 @@ export type ListHooksOptions = {
 };
 
 /**
+ * Represents a Make webhook or mailhook execution log.
+ */
+export type HookExecutionLog = {
+    /** The status of the webhook execution; 1 means successful execution, 3 means failed execution */
+    statusId?: number;
+    /** The moment when Make created the log */
+    loggedAt?: string;
+    /** The ID of the webhook execution log */
+    id?: number;
+};
+
+/**
+ * Options for getting execution logs.
+ */
+export type GetExecutionLogsOptions = {
+    /** Limits data in the response to entries older than the specified timestamp */
+    to?: number;
+    /** Limits data in the response to entries newer than the specified timestamp */
+    from?: number;
+    /** Pagination options */
+    pg?: Partial<Pagination<HookExecutionLog>>;
+};
+
+/**
+ * Response format for getting execution logs.
+ */
+type GetExecutionLogsResponse = {
+    /** List of execution logs */
+    hookLogs: HookExecutionLog[];
+};
+
+/**
+ * Represents a webhook execution log detail.
+ */
+export type HookExecutionLogDetail = {
+    /** The status of the webhook execution; 1 means successful execution, 3 means failed execution */
+    statusId?: number;
+    /** The moment when Make created the log */
+    loggedAt?: string;
+    /** The ID of the webhook execution log */
+    id?: number;
+    /** Information about the request, header, and payload sent to the webhook */
+    data?: {
+        request?: {
+            headers?: Record<string, string>;
+            method?: string;
+            query?: Record<string, string>;
+            ip?: string;
+            parsed?: string;
+            body?: JSONValue;
+            url?: string;
+        };
+        response?: {
+            headers?: Record<string, string>;
+            body?: string;
+            status?: number;
+        };
+    };
+};
+
+/**
+ * Options for getting execution log detail.
+ */
+export type GetExecutionLogDetailOptions = {
+    /** Pagination options */
+    pg?: Partial<Pagination<HookExecutionLogDetail>>;
+};
+
+/**
+ * Response format for getting execution log detail.
+ */
+type GetExecutionLogDetailResponse = {
+    /** The requested execution log detail */
+    hookLog: HookExecutionLogDetail;
+};
+
+/**
  * Class providing methods for working with Make hooks.
  * Hooks refer to the webhooks and mailhooks available in Make that notify you
  * whenever a certain change occurs in the connected app or service.
@@ -291,5 +368,34 @@ export class Hooks {
         await this.#fetch(`/hooks/${hookId}/learn-stop`, {
             method: 'POST',
         });
+    }
+
+    /**
+     * Retrieves a list of the specified webhook execution logs.
+     * @param hookId The hook ID to get execution logs for
+     * @param options Optional parameters for filtering
+     * @returns Promise with the list of execution logs
+     */
+    async logs(hookId: number, options?: GetExecutionLogsOptions): Promise<HookExecutionLog[]> {
+        return (
+            await this.#fetch<GetExecutionLogsResponse>(`/hooks/${hookId}/logs`, {
+                query: options,
+            })
+        ).hookLogs;
+    }
+
+    /**
+     * Retrieves the specified webhook execution log
+     * @param hookId The hook ID to get the execution log for
+     * @param logId The log ID to get
+     * @param options Optional parameters for filtering
+     * @returns Promise with the execution log
+     */
+    async log(hookId: number, logId: number, options?: GetExecutionLogDetailOptions): Promise<HookExecutionLogDetail> {
+        return (
+            await this.#fetch<GetExecutionLogDetailResponse>(`/hooks/${hookId}/logs/${logId}`, {
+                query: options,
+            })
+        ).hookLog;
     }
 }
